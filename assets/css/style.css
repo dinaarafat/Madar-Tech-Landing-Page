@@ -2187,6 +2187,12 @@ background: linear-gradient(145deg, #03213D, #123B63, #285B85);
   resize: vertical;
 }
 
+html[dir="rtl"] .Contact .contact-form .form-control,
+html[dir="rtl"] .Contact .contact-form textarea {
+  direction: rtl;
+  text-align: right;
+}
+
 .Contact .contact-form .form-control:focus,
 .Contact .contact-form textarea:focus {
   outline: none;
