@@ -8,42 +8,86 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <div class="dashboard-layout">
-        <aside class="dashboard-sidebar">
-            <a class="dashboard-brand" href="../index.html" aria-label="مدار تك - الموقع">
+    <main class="login-screen" id="login-screen" hidden>
+        <section class="login-card" aria-labelledby="login-title">
+            <div class="login-brand">
                 <img src="../assets/images/Artboard%201.png" alt="">
-                <span><strong>مدار تك</strong><small>إدارة الموقع</small></span>
+                <div>
+                    <strong>مدار تك</strong>
+                    <span data-login-text="dashboard">إدارة الموقع</span>
+                </div>
+            </div>
+            <div class="login-tools">
+                <label class="sr-only" for="login-language" data-login-text="language">لغة لوحة التحكم</label>
+                <select id="login-language" aria-label="لغة لوحة التحكم">
+                    <option value="ar">العربية</option>
+                    <option value="en">English</option>
+                </select>
+                <button class="button button-quiet theme-toggle" id="login-theme-toggle" type="button"
+                    aria-label="التبديل إلى الوضع الداكن" aria-pressed="false">☾</button>
+            </div>
+            <h1 id="login-title" data-login-text="title">تسجيل الدخول</h1>
+            <p class="login-description" data-login-text="description">سجّل الدخول لإدارة موقع مدار تك.</p>
+            <form id="login-form">
+                <div class="field">
+                    <label for="login-email" data-login-text="email">البريد الإلكتروني</label>
+                    <input id="login-email" name="email" type="email" autocomplete="username" required>
+                </div>
+                <div class="field">
+                    <label for="login-password" data-login-text="password">كلمة المرور</label>
+                    <input id="login-password" name="password" type="password" autocomplete="current-password"
+                        required>
+                </div>
+                <button class="button button-primary login-submit" id="login-submit" type="submit"
+                    data-login-text="submit">دخول</button>
+                <p class="login-error" id="login-error" role="alert" hidden></p>
+            </form>
+        </section>
+    </main>
+
+    <div class="dashboard-layout" id="dashboard-layout" hidden>
+        <aside class="dashboard-sidebar">
+            <a class="dashboard-brand" href="../index.html" aria-label="مدار تك - الموقع" data-ui-aria="brandLink">
+                <img src="../assets/images/Artboard%201.png" alt="">
+                <span><strong>مدار تك</strong><small data-ui="dashboard">إدارة الموقع</small></span>
             </a>
-            <p class="sidebar-label">إدارة المحتوى</p>
-            <nav class="dashboard-nav" aria-label="أقسام لوحة التحكم">
-                <button class="nav-item is-active" type="button" data-page="overview"><span aria-hidden="true">⌂</span>نظرة عامة</button>
-                <button class="nav-item" type="button" data-page="content"><span aria-hidden="true">▤</span>محتوى الصفحة</button>
-                <button class="nav-item" type="button" data-page="hero"><span aria-hidden="true">▧</span>عارض الصور</button>
-                <button class="nav-item" type="button" data-page="sections"><span aria-hidden="true">☷</span>إدارة الأقسام</button>
-                <button class="nav-item" type="button" data-page="media"><span aria-hidden="true">▧</span>الوسائط</button>
-                <button class="nav-item" type="button" data-page="appearance"><span aria-hidden="true">◉</span>المظهر</button>
-                <button class="nav-item" type="button" data-page="settings"><span aria-hidden="true">⚙</span>الإعدادات</button>
+            <p class="sidebar-label" data-ui="contentManagement">إدارة المحتوى</p>
+            <nav class="dashboard-nav" aria-label="أقسام لوحة التحكم" data-ui-aria="navigation">
+                <button class="nav-item is-active" type="button" data-page="overview"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">نظرة عامة</span></button>
+                <button class="nav-item" type="button" data-page="content"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">محتوى الصفحة</span></button>
+                <button class="nav-item" type="button" data-page="hero"><span class="nav-icon" aria-hidden="true">▧</span><span class="nav-label">عارض الصور</span></button>
+                <button class="nav-item" type="button" data-page="sections"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-label">إدارة الأقسام</span></button>
+                <button class="nav-item" type="button" data-page="media"><span class="nav-icon" aria-hidden="true">▧</span><span class="nav-label">الوسائط</span></button>
+                <button class="nav-item" type="button" data-page="appearance"><span class="nav-icon" aria-hidden="true">◉</span><span class="nav-label">المظهر</span></button>
+                <button class="nav-item" type="button" data-page="settings"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">الإعدادات</span></button>
+                <button class="nav-item" type="button" data-page="users" id="users-nav-item" hidden>
+                    <span class="nav-icon" aria-hidden="true">♙</span><span class="nav-label">المستخدمون</span>
+                </button>
             </nav>
-            <a class="site-link" href="../index.html" target="_blank" rel="noopener">فتح الموقع <span aria-hidden="true">↗</span></a>
+            <a class="site-link" href="../index.html" target="_blank" rel="noopener"><span data-ui="openSite">فتح الموقع</span><span aria-hidden="true">↗</span></a>
         </aside>
 
         <div class="dashboard-workspace">
             <header class="topbar">
                 <div>
-                    <span class="breadcrumb">مدار تك <span aria-hidden="true">/</span> إدارة الموقع</span>
+                    <span class="breadcrumb">مدار تك <span aria-hidden="true">/</span> <span data-ui="dashboard">إدارة الموقع</span></span>
                     <h1 id="page-title">نظرة عامة</h1>
                 </div>
                 <div class="topbar-actions">
                     <label class="language-control" for="content-language">
-                        <span>لغة المحتوى</span>
+                        <span data-ui="contentLanguage">لغة المحتوى</span>
                         <select id="content-language" aria-label="لغة المحتوى">
                             <option value="ar">العربية</option>
                             <option value="en">English</option>
                         </select>
                     </label>
+                    <button class="button button-quiet theme-toggle" id="dashboard-theme-toggle" type="button"
+                        aria-label="التبديل إلى الوضع الداكن" aria-pressed="false">☾</button>
+                    <span class="current-user" id="current-user" aria-live="polite"></span>
                     <span class="save-state" id="save-state" role="status">جارٍ تحميل المحتوى...</span>
-                    <button class="button button-quiet" id="preview-button" type="button">معاينة</button>
-                    <button class="button button-primary" id="publish-button" type="button" disabled>نشر التغييرات</button>
+                    <button class="button button-quiet" id="preview-button" type="button" data-ui="preview">معاينة</button>
+                    <button class="button button-primary" id="publish-button" type="button" disabled data-ui="publish">نشر التغييرات</button>
+                    <button class="button button-quiet" id="logout-button" type="button" data-ui="logout">تسجيل الخروج</button>
                 </div>
             </header>
             <main id="cms-view" class="cms-view" tabindex="-1">

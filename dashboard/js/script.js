@@ -1,12 +1,67 @@
 const PREVIEW_KEY = "madar-tech-cms-preview";
 const PAGE_LABELS = {
-  overview: "نظرة عامة",
-  content: "محتوى الصفحة",
-  hero: "عارض الصور",
-  sections: "إدارة الأقسام",
-  media: "الوسائط",
-  appearance: "المظهر",
-  settings: "الإعدادات"
+  ar: {
+    overview: "نظرة عامة",
+    content: "محتوى الصفحة",
+    hero: "عارض الصور",
+    sections: "إدارة الأقسام",
+    media: "الوسائط",
+    appearance: "المظهر",
+    settings: "الإعدادات",
+    users: "المستخدمون"
+  },
+  en: {
+    overview: "Overview",
+    content: "Page content",
+    hero: "Hero slides",
+    sections: "Manage sections",
+    media: "Media library",
+    appearance: "Appearance",
+    settings: "Settings",
+    users: "User management"
+  }
+};
+const LOGIN_TEXT = {
+  ar: {
+    dashboard: "إدارة الموقع", language: "لغة لوحة التحكم", title: "تسجيل الدخول",
+    description: "سجّل الدخول لإدارة موقع مدار تك.", email: "البريد الإلكتروني",
+    password: "كلمة المرور", submit: "دخول", invalid: "تعذر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور.",
+    tryAgain: "تعذر الاتصال بالخادم. حاول مرة أخرى.", themeLight: "التبديل إلى الوضع الفاتح",
+    themeDark: "التبديل إلى الوضع الداكن"
+  },
+  en: {
+    dashboard: "Website dashboard", language: "Dashboard language", title: "Sign in",
+    description: "Sign in to manage the Madar Tech website.", email: "Email address",
+    password: "Password", submit: "Sign in", invalid: "Sign-in failed. Check your email and password.",
+    tryAgain: "Could not connect to the server. Please try again.", themeLight: "Switch to light theme",
+    themeDark: "Switch to dark theme"
+  }
+};
+const USER_TEXT = {
+  ar: {
+    title: "إدارة المستخدمين", description: "أنشئ حسابات لوحة التحكم وحدد صلاحياتها وحالة تفعيلها.",
+    createTitle: "إضافة مستخدم", name: "الاسم", email: "البريد الإلكتروني", password: "كلمة المرور",
+    passwordHint: "12 حرفًا على الأقل. لا يمكن استعادة كلمة المرور الحالية.",
+    role: "الصلاحية", admin: "مدير", editor: "محرر", status: "الحالة",
+    active: "نشط", pending: "معلّق", create: "إنشاء المستخدم", save: "حفظ التغييرات",
+    resetPassword: "كلمة مرور جديدة (اختياري)", delete: "حذف", confirmDelete: "هل تريد حذف هذا المستخدم نهائيًا؟",
+    empty: "لا يوجد مستخدمون.", loading: "جارٍ تحميل المستخدمين...",
+    created: "تم إنشاء المستخدم.", updated: "تم تحديث المستخدم.", deleted: "تم حذف المستخدم.",
+    error: "تعذّر تحميل المستخدمين.", passwordRequired: "أدخل كلمة مرور جديدة لتفعيل هذا الحساب.",
+    lastAdmin: "لا يمكن تعطيل آخر مدير نشط.", roleAdminOnly: "هذه الصفحة متاحة للمدير فقط."
+  },
+  en: {
+    title: "User management", description: "Create dashboard accounts and manage their roles and access.",
+    createTitle: "Add a user", name: "Name", email: "Email address", password: "Password",
+    passwordHint: "At least 12 characters. Existing passwords cannot be recovered.",
+    role: "Role", admin: "Administrator", editor: "Editor", status: "Status",
+    active: "Active", pending: "Pending", create: "Create user", save: "Save changes",
+    resetPassword: "New password (optional)", delete: "Delete", confirmDelete: "Permanently delete this user?",
+    empty: "No users found.", loading: "Loading users...",
+    created: "User created.", updated: "User updated.", deleted: "User deleted.",
+    error: "Could not load users.", passwordRequired: "Set a new password to activate this account.",
+    lastAdmin: "The last active administrator cannot be disabled.", roleAdminOnly: "This page is available to administrators only."
+  }
 };
 const SECTION_LABELS = {
   about: "من نحن",
@@ -23,6 +78,7 @@ let currentPage = "overview";
 let activeLanguage = "ar";
 let isDirty = false;
 let mediaFiles = [];
+let currentUser = null;
 let toastTimer;
 
 const view = document.querySelector("#cms-view");
@@ -31,6 +87,88 @@ const saveState = document.querySelector("#save-state");
 const publishButton = document.querySelector("#publish-button");
 const toast = document.querySelector("#toast");
 const languageSelect = document.querySelector("#content-language");
+const loginScreen = document.querySelector("#login-screen");
+const dashboardLayout = document.querySelector("#dashboard-layout");
+const loginForm = document.querySelector("#login-form");
+const loginLanguage = document.querySelector("#login-language");
+const loginError = document.querySelector("#login-error");
+const themeStorageKey = "madar-tech-cms-theme";
+
+const ENGLISH_COPY = {
+  "نظرة عامة": "Overview", "محتوى الصفحة": "Page content", "عارض الصور": "Hero slides",
+  "إدارة الأقسام": "Manage sections", "الوسائط": "Media library", "المظهر": "Appearance",
+  "الإعدادات": "Settings", "المستخدمون": "Users", "إدارة الموقع": "Website dashboard",
+  "إدارة المحتوى": "Content management", "فتح الموقع": "Open website", "لغة المحتوى": "Content language",
+  "معاينة": "Preview", "نشر التغييرات": "Publish changes", "تسجيل الخروج": "Sign out",
+  "جارٍ تحميل المحتوى...": "Loading content...", "جارٍ تحميل محتوى الموقع...": "Loading website content...",
+  "توجد تغييرات غير منشورة": "There are unpublished changes", "جارٍ نشر التغييرات...": "Publishing changes...",
+  "تعذر النشر": "Publishing failed", "تم نشر التغييرات": "Changes published",
+  "منشور": "Published", "أقسام الصفحة": "Page sections", "شرائح الواجهة": "Hero slides",
+  "الخدمات": "Services", "البرامج التدريبية": "Training programs", "ترتيب أقسام الصفحة": "Page section order",
+  "حالة المحتوى": "Content status", "الموقع متصل بلوحة التحكم": "Website connected to the dashboard",
+  "تحرير محتوى الصفحة": "Edit page content", "إدارة الأقسام": "Manage sections",
+  "العنوان": "Title", "الوصف": "Description", "حذف": "Delete", "إضافة": "Add",
+  "إضافة شريحة": "Add slide", "لا توجد شرائح.": "No slides found.", "من نحن": "About us",
+  "عنوان الموقع وروابط التنقل": "Site title and navigation links", "عنوان الصفحة": "Page title",
+  "شعار الموقع": "Site logo", "محتوى من نحن": "About us content", "عنوان قسم من نحن": "About us heading",
+  "نبذة عن مدار تك": "About Madar Tech", "عنوان الرؤية": "Vision heading", "نص الرؤية": "Vision statement",
+  "عنوان الرسالة": "Mission heading", "نص الرسالة": "Mission statement",
+  "أقسام الصفحة الرئيسية": "Homepage sections", "العناصر": "Items", "إضافة خدمة": "Add service",
+  "إضافة برنامج": "Add program", "إضافة ميزة": "Add feature", "قسم نصي": "Text section",
+  "إضافة قسم": "Add section", "رفع صورة": "Upload image", "مكتبة الوسائط": "Media library",
+  "ألوان الموقع": "Website colors", "محتوى التذييل": "Footer content", "روابط التنقل": "Navigation links",
+  "روابط التواصل الاجتماعي": "Social media links", "أضف قسم «من نحن» من إدارة الأقسام لتعديل محتواه.": "Add an About section in Manage sections to edit its content.",
+  "يجب الإبقاء على شريحة واحدة على الأقل.": "At least one slide must remain.",
+  "هل تريد حذف هذه الشريحة؟": "Delete this slide?", "هل تريد حذف هذا القسم من الصفحة الرئيسية؟": "Delete this homepage section?",
+  "تم نسخ مسار الصورة.": "Image path copied.", "لا توجد صور متاحة.": "No images available.",
+  "اللون الأساسي — كحلي": "Primary color — navy", "اللون المميز — ليموني": "Accent color — lime",
+  "لون الخلفية": "Background color", "الرابط": "Link", "اسم الرابط": "Link name",
+  "اسم الحساب": "Account name", "الأيقونة": "Icon", "العبارة التعريفية": "Tagline",
+  "حقوق النشر": "Copyright", "اسم العلامة التجارية": "Brand name", "معاينة": "Preview",
+  "مسار الصورة يدويًا": "Copy the image path manually", "أقسام الصفحة": "Page sections",
+  "لماذا مدار تك": "Why Madar Tech?", "تواصل معنا": "Contact us",
+  "إدارة محتوى الموقع الحالي ونشر التعديلات مباشرة على الصفحة الرئيسية.": "Manage the current website content and publish updates directly to the homepage.",
+  "هذا الترتيب هو ترتيب العرض على الموقع.": "This is the order used to display sections on the website.",
+  "تُحفظ التعديلات في قاعدة البيانات ويقرأ الموقع النسخة المنشورة.": "Changes are saved to the database and the website reads the published version.",
+  "حرّر النصوص الأساسية التي تظهر في الصفحة الرئيسية وشريط التنقل.": "Edit the main homepage and navigation text.",
+  "عدّل شرائح الواجهة الرئيسية وترتيبها. حافظ على رابط محلي مثل #contact أو استخدم رابطًا كاملًا.": "Edit and reorder the homepage slides. Use a local link such as #contact or a complete URL.",
+  "صورة الخلفية": "Background image", "نص الزر الأول": "Primary button label",
+  "رابط الزر الأول": "Primary button link", "نص الزر الثاني": "Secondary button label",
+  "رابط الزر الثاني": "Secondary button link", "اسم الخدمة": "Service name",
+  "صورة الخدمة": "Service image", "وصف الخدمة": "Service description", "اسم البرنامج": "Program name",
+  "نص الزر": "Button label", "وصف البرنامج": "Program description", "النص": "Text",
+  "أيقونة Font Awesome": "Font Awesome icon", "عنوان القسم": "Section title", "النبذة": "Overview",
+  "العنوان الفرعي": "Subtitle", "صورة التواصل": "Contact image", "محتوى القسم": "Section content",
+  "وصف تمهيدي": "Introduction", "لا توجد عناصر في هذا القسم.": "This section has no items.",
+  "حذف القسم": "Delete section", "لا توجد أقسام. أضف قسمًا للبدء.": "No sections yet. Add one to get started.",
+  "أضف أقسام الصفحة ورتّبها وعدّل النصوص والخدمات والبرامج. التغييرات تظهر عند نشر المحتوى.": "Add, reorder, and edit homepage sections, services, and programs. Changes appear when published.",
+  "ارفع صور الموقع لتصبح متاحة في محررات المحتوى. الصيغ المدعومة: JPG وPNG وWEBP وGIF، بحد أقصى 5 ميغابايت للصورة.": "Upload images for use in content. Supported formats: JPG, PNG, WEBP, and GIF; maximum 5 MB per image.",
+  "اختر صورة من جهازك": "Choose an image from your device",
+  "سيتم حفظ الصورة داخل مكتبة صور الموقع.": "The image will be saved in the website media library.",
+  "المسارات أدناه يمكن استخدامها في حقول الصور.": "Use the paths below in image fields.",
+  "نسخ المسار": "Copy path", "غيّر ألوان هوية الموقع. القيم الافتراضية مطابقة لتصميم مدار تك الحالي.": "Change the website colors. Defaults match the current Madar Tech design.",
+  "إدارة محتوى تذييل الموقع وروابطه.": "Manage the website footer and links.",
+  "نقل الشريحة لأعلى": "Move slide up", "نقل الشريحة لأسفل": "Move slide down",
+  "تحريك القسم لأعلى": "Move section up", "تحريك القسم لأسفل": "Move section down",
+  "اكتب مسار صورة موجودة أو ارفع صورة من قسم الوسائط.": "Enter an existing image path or upload an image in Media.",
+  "جارٍ تحميل مكتبة الوسائط.": "Loading the media library.",
+  "تعذر تحميل مكتبة الوسائط.": "Could not load the media library.",
+  "حجم الصورة يتجاوز 5 ميغابايت.": "Image exceeds the 5 MB limit.",
+  "تعذرت قراءة الصورة من جهازك.": "Could not read the image from your device.",
+  "تعذر رفع الصورة.": "Could not upload the image.",
+  "تمت إضافة الصورة إلى مكتبة الوسائط.": "Image added to the media library.",
+  "نُشرت النسخة السابقة؛ توجد تعديلات جديدة": "Previous version published; newer edits remain.",
+  "تم نشر التغييرات.": "Changes published.",
+  "تم نسخ مسار الصورة.": "Image path copied.",
+  "تعذر نشر المحتوى.": "Could not publish the content.",
+  "تعذر تحميل محتوى الموقع.": "Could not load website content.",
+  "شغّل الخادم المحلي بالأمر: node dashboard/server.js": "Start the local server with: node dashboard/server.js",
+  "تعذّر حفظ مسودة المعاينة:": "Could not save the preview draft:",
+  "حجم الطلب أكبر من الحد المسموح.": "Request exceeds the allowed size.",
+  "تعذر نسخ المسار:": "Could not copy the path:",
+  "تعذر الاتصال": "Connection failed", "المحتوى متصل": "Content connected",
+  "العنوان الأساسي": "Main heading", "إضافة حساب": "Add account", "إضافة رابط": "Add link"
+};
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -40,6 +178,181 @@ function escapeHtml(value) {
     '"': "&quot;",
     "'": "&#39;"
   })[character]);
+}
+
+function textFor(language, key) {
+  return (language === "en" ? USER_TEXT.en : USER_TEXT.ar)[key];
+}
+
+function setDocumentLanguage(language) {
+  document.documentElement.lang = language === "en" ? "en" : "ar";
+  document.documentElement.dir = language === "en" ? "ltr" : "rtl";
+  document.title = language === "en" ? "Website content management | Madar Tech" : "إدارة محتوى الموقع | مدار تك";
+}
+
+function applyTheme() {
+  const savedTheme = localStorage.getItem(themeStorageKey);
+  const theme = savedTheme === "dark" || (!savedTheme && window.matchMedia("(prefers-color-scheme: dark)").matches)
+    ? "dark"
+    : "light";
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll(".theme-toggle").forEach((button) => {
+    const labels = LOGIN_TEXT[activeLanguage] || LOGIN_TEXT.ar;
+    button.textContent = theme === "dark" ? "☀" : "☾";
+    button.setAttribute("aria-label", theme === "dark" ? labels.themeLight : labels.themeDark);
+    button.setAttribute("aria-pressed", String(theme === "dark"));
+  });
+}
+
+function toggleTheme() {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem(themeStorageKey, nextTheme);
+  applyTheme();
+}
+
+function applyLoginLanguage(language) {
+  activeLanguage = language === "en" ? "en" : "ar";
+  loginLanguage.value = activeLanguage;
+  setDocumentLanguage(activeLanguage);
+  const labels = LOGIN_TEXT[activeLanguage];
+  document.querySelectorAll("[data-login-text]").forEach((element) => {
+    const key = element.dataset.loginText;
+    if (labels[key]) element.textContent = labels[key];
+  });
+  loginLanguage.setAttribute("aria-label", labels.language);
+  applyTheme();
+}
+
+function applyShellLanguage() {
+  const labels = activeLanguage === "en" ? {
+    dashboard: "Website dashboard", contentManagement: "Content management",
+    openSite: "Open website", contentLanguage: "Content language",
+    preview: "Preview", publish: "Publish changes", logout: "Sign out",
+    navigation: "Dashboard sections", brandLink: "Madar Tech website"
+  } : {
+    dashboard: "إدارة الموقع", contentManagement: "إدارة المحتوى",
+    openSite: "فتح الموقع", contentLanguage: "لغة المحتوى",
+    preview: "معاينة", publish: "نشر التغييرات", logout: "تسجيل الخروج",
+    navigation: "أقسام لوحة التحكم", brandLink: "مدار تك - الموقع"
+  };
+  setDocumentLanguage(activeLanguage);
+  document.querySelectorAll("[data-ui]").forEach((element) => {
+    const key = element.dataset.ui;
+    if (labels[key]) element.textContent = labels[key];
+  });
+  const nav = document.querySelector(".dashboard-nav");
+  nav.setAttribute("aria-label", labels.navigation);
+  document.querySelector(".dashboard-brand").setAttribute("aria-label", labels.brandLink);
+  const pageLabels = PAGE_LABELS[activeLanguage === "en" ? "en" : "ar"];
+  document.querySelectorAll(".nav-item[data-page]").forEach((button) => {
+    const label = button.querySelector(".nav-label");
+    if (label) label.textContent = pageLabels[button.dataset.page];
+  });
+  if (pageTitle) pageTitle.textContent = pageLabels[currentPage];
+  if (currentUser) {
+    const roleLabel = activeLanguage === "en"
+      ? (currentUser.role === "admin" ? "Administrator" : "Editor")
+      : (currentUser.role === "admin" ? "مدير" : "محرر");
+    document.querySelector("#current-user").textContent = `${currentUser.displayName} · ${roleLabel}`;
+  }
+  languageSelect.setAttribute("aria-label", labels.contentLanguage);
+  applyTheme();
+}
+
+function translateRenderedText(root) {
+  if (activeLanguage !== "en" || !root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const original = node.nodeValue;
+    const trimmed = original.trim();
+    if (!trimmed) continue;
+    const translation = englishTranslation(trimmed);
+    if (!translation) continue;
+    const start = original.indexOf(trimmed);
+    node.nodeValue = `${original.slice(0, start)}${translation}${original.slice(start + trimmed.length)}`;
+  }
+  root.querySelectorAll("[aria-label], [placeholder], [title]").forEach((element) => {
+    ["aria-label", "placeholder", "title"].forEach((attribute) => {
+      const value = element.getAttribute(attribute);
+      const translation = value && englishTranslation(value);
+      if (translation) element.setAttribute(attribute, translation);
+    });
+  });
+}
+
+function englishTranslation(value) {
+  if (ENGLISH_COPY[value]) return ENGLISH_COPY[value];
+  const sectionType = value.match(/^النوع: (.+)$/);
+  if (sectionType) return `Type: ${sectionType[1]}`;
+  const numberedLabel = value.match(/^(الشريحة|رابط|اسم الرابط|حساب|عنصر) (\d+)$/);
+  if (numberedLabel) {
+    const nouns = { الشريحة: "Slide", رابط: "Link", "اسم الرابط": "Navigation link", حساب: "Account", عنصر: "Item" };
+    return `${nouns[numberedLabel[1]]} ${numberedLabel[2]}`;
+  }
+  const hexLabel = value.match(/^(.*) بصيغة HEX$/);
+  if (hexLabel) {
+    const base = englishTranslation(hexLabel[1]);
+    if (base) return `${base} (HEX)`;
+  }
+  return null;
+}
+
+function localizedError(message) {
+  if (activeLanguage !== "en") return message;
+  return ENGLISH_COPY[message] || ({
+    "يجب أن يتراوح الاسم بين حرفين و120 حرفًا.": "Name must be between 2 and 120 characters.",
+    "أدخل عنوان بريد إلكتروني صالحًا.": "Enter a valid email address.",
+    "دور المستخدم غير صالح.": "Select a valid user role.",
+    "حالة المستخدم غير صالحة.": "Select a valid account status.",
+    "يجب أن تتراوح كلمة المرور بين 12 و128 حرفًا.": "Password must be between 12 and 128 characters.",
+    "أدخل كلمة مرور لإنشاء حساب نشط.": "A password is required to create an active account.",
+    "يوجد مستخدم بهذا البريد الإلكتروني.": "A user with this email already exists.",
+    "لا يمكنك تعطيل حساب المدير الذي تستخدمه.": "You cannot disable or demote your own administrator account.",
+    "لا يمكنك حذف حساب المدير الذي تستخدمه.": "You cannot delete your own administrator account.",
+    "انتهت صلاحية الجلسة. سجّل الدخول مجددًا.": "Your session expired. Please sign in again.",
+    "سجّل الدخول للمتابعة.": "Sign in to continue.",
+    "ليست لديك صلاحية لتنفيذ هذا الإجراء.": "You do not have permission to perform this action.",
+    "كلمة المرور غير صالحة.": "Password is invalid.",
+    "The last active admin cannot be disabled or demoted.": USER_TEXT.en.lastAdmin,
+    "The last active admin cannot be deleted.": USER_TEXT.en.lastAdmin,
+    "An active account must have a password.": "An active account must have a password.",
+    "بيانات الدخول غير صحيحة أو أن الحساب غير نشط.": LOGIN_TEXT.en.invalid
+  })[message] || message;
+}
+
+async function apiRequest(url, options = {}) {
+  const response = await fetch(url, { cache: "no-store", ...options });
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error(activeLanguage === "en" ? "The server returned an invalid response." : "أعاد الخادم استجابة غير صالحة.");
+  }
+  if (response.status === 401 && currentUser) {
+    currentUser = null;
+    showLogin();
+    throw new Error(activeLanguage === "en" ? "Your session expired. Please sign in again." : "انتهت صلاحية الجلسة. سجّل الدخول مجددًا.");
+  }
+  if (!response.ok) throw new Error(localizedError(result.error || (activeLanguage === "en" ? "The request failed." : "تعذر تنفيذ الطلب.")));
+  return result;
+}
+
+function showLogin() {
+  dashboardLayout.hidden = true;
+  loginScreen.hidden = false;
+  loginError.hidden = true;
+  applyLoginLanguage(activeLanguage);
+  loginForm.querySelector("#login-email").focus();
+}
+
+function showDashboard(user) {
+  currentUser = user;
+  loginScreen.hidden = true;
+  dashboardLayout.hidden = false;
+  document.querySelector("#current-user").textContent = `${user.displayName} · ${user.role === "admin" ? textFor(activeLanguage, "admin") : textFor(activeLanguage, "editor")}`;
+  document.querySelector("#users-nav-item").hidden = user.role !== "admin";
+  applyShellLanguage();
 }
 
 function field(path, label, value, options = {}) {
@@ -68,13 +381,23 @@ function panel(title, body, description = "") {
 
 function setDirty() {
   isDirty = true;
-  saveState.textContent = "توجد تغييرات غير منشورة";
+  saveState.textContent = activeLanguage === "en" ? "There are unpublished changes" : "توجد تغييرات غير منشورة";
   publishButton.disabled = false;
 }
 
 function showToast(message, isError = false) {
   window.clearTimeout(toastTimer);
-  toast.textContent = message;
+  let translated = activeLanguage === "en" ? englishTranslation(message) : null;
+  if (activeLanguage === "en" && !translated) {
+    const prefixes = [
+      ["تعذر نسخ المسار:", "Could not copy the path:"],
+      ["تعذّر حفظ مسودة المعاينة:", "Could not save the preview draft:"],
+      ["انسخ المسار يدويًا:", "Copy the path manually:"]
+    ];
+    const match = prefixes.find(([prefix]) => message.startsWith(prefix));
+    if (match) translated = `${match[1]}${message.slice(match[0].length)}`;
+  }
+  toast.textContent = activeLanguage === "en" ? (translated || message) : message;
   toast.classList.toggle("is-error", isError);
   toast.classList.add("is-visible");
   toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 3200);
@@ -101,6 +424,7 @@ function setContentLanguage(language) {
   content = language === "ar" ? siteContent : siteContent.translations[language];
   languageSelect.value = language;
   localStorage.setItem("madar-tech-cms-language", language);
+  applyShellLanguage();
   renderPage();
 }
 
@@ -115,8 +439,9 @@ function renderLanguageOptions() {
 }
 
 function setActivePage(page) {
+  if (page === "users" && currentUser?.role !== "admin") return;
   currentPage = page;
-  pageTitle.textContent = PAGE_LABELS[page];
+  pageTitle.textContent = PAGE_LABELS[activeLanguage === "en" ? "en" : "ar"][page];
   document.querySelectorAll(".nav-item").forEach((button) => {
     const active = button.dataset.page === page;
     button.classList.toggle("is-active", active);
@@ -136,7 +461,7 @@ function renderOverview() {
     <article class="stat-card"><span>البرامج التدريبية</span><strong>${programs}</strong></article>
   </div>`;
   const order = `<div class="section-order">${content.sections.map((section, index) => `<div class="section-order-row"><span class="order-number">${index + 1}</span><div><strong>${escapeHtml(section.title || SECTION_LABELS[section.type])}</strong><small>${escapeHtml(SECTION_LABELS[section.type] || section.type)}</small></div><span class="status-pill">منشور</span></div>`).join("")}</div>`;
-  view.innerHTML = `<p class="page-intro">إدارة محتوى الموقع الحالي ونشر التعديلات مباشرة على الصفحة الرئيسية.</p>${stats}<div class="overview-grid">${panel("ترتيب أقسام الصفحة", order, "هذا الترتيب هو ترتيب العرض على الموقع.")}${panel("حالة المحتوى", `<div class="empty-state"><strong>الموقع متصل بلوحة التحكم</strong><br><span>تُحفظ التعديلات في ملف مشترك ويقرأ الموقع النسخة المنشورة.</span></div><div class="button-row"><button class="button button-primary" type="button" data-go="content">تحرير محتوى الصفحة</button><button class="button" type="button" data-go="sections">إدارة الأقسام</button></div>`)}</div>`;
+  view.innerHTML = `<p class="page-intro">إدارة محتوى الموقع الحالي ونشر التعديلات مباشرة على الصفحة الرئيسية.</p>${stats}<div class="overview-grid">${panel("ترتيب أقسام الصفحة", order, "هذا الترتيب هو ترتيب العرض على الموقع.")}${panel("حالة المحتوى", `<div class="empty-state"><strong>الموقع متصل بلوحة التحكم</strong><br><span>تُحفظ التعديلات في قاعدة البيانات ويقرأ الموقع النسخة المنشورة.</span></div><div class="button-row"><button class="button button-primary" type="button" data-go="content">تحرير محتوى الصفحة</button><button class="button" type="button" data-go="sections">إدارة الأقسام</button></div>`)}</div>`;
 }
 
 function renderContentPage() {
@@ -221,9 +546,7 @@ function renderSectionsPage() {
 }
 
 async function loadMedia() {
-  const response = await fetch("../api/media", { cache: "no-store" });
-  if (!response.ok) throw new Error("تعذر تحميل مكتبة الوسائط.");
-  const result = await response.json();
+  const result = await apiRequest("../api/media");
   mediaFiles = result.files;
 }
 
@@ -245,6 +568,91 @@ function renderSettingsPage() {
   view.innerHTML = `<p class="page-intro">إدارة محتوى تذييل الموقع وروابطه.</p>${panel("محتوى التذييل", `<div class="field-grid">${field("footer.tagline", "العبارة التعريفية", footer.tagline, { textarea: true, full: true })}${field("footer.copyright", "حقوق النشر", footer.copyright)}${field("footer.brand", "اسم العلامة التجارية", footer.brand)}</div>`)}${panel("روابط التنقل", `<div class="card-list">${links}</div><div class="button-row"><button class="button" type="button" data-action="footer-link-add">إضافة رابط</button></div>`)}${panel("روابط التواصل الاجتماعي", `<div class="card-list">${socialLinks}</div><div class="button-row"><button class="button" type="button" data-action="social-link-add">إضافة حساب</button></div>`)}`;
 }
 
+function renderUsersPage(users) {
+  const text = USER_TEXT[activeLanguage === "en" ? "en" : "ar"];
+  const userCards = users.map((user) => {
+    const active = user.isActive && user.hasPassword;
+    return `<form class="user-card user-edit-form" data-user-id="${user.id}">
+      <div class="user-card-heading">
+        <strong dir="ltr">${escapeHtml(user.email)}</strong>
+        <span class="user-status${active ? "" : " is-pending"}">${active ? text.active : text.pending}</span>
+      </div>
+      <div class="user-fields">
+        <label class="field"><span>${text.name}</span><input name="displayName" value="${escapeHtml(user.displayName)}" minlength="2" maxlength="120" required></label>
+        <label class="field"><span>${text.email}</span><input name="email" type="email" value="${escapeHtml(user.email)}" dir="ltr" maxlength="254" required></label>
+        <label class="field"><span>${text.role}</span><select name="role"><option value="editor"${user.role === "editor" ? " selected" : ""}>${text.editor}</option><option value="admin"${user.role === "admin" ? " selected" : ""}>${text.admin}</option></select></label>
+        <label class="field"><span>${text.status}</span><select name="isActive"><option value="true"${user.isActive ? " selected" : ""}>${text.active}</option><option value="false"${!user.isActive ? " selected" : ""}>${text.pending}</option></select></label>
+        <label class="field field-full"><span>${text.resetPassword}</span><input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128"><small class="user-hint">${text.passwordHint}</small></label>
+      </div>
+      <div class="user-actions">
+        <button class="button button-primary button-small" type="submit">${text.save}</button>
+        <button class="button button-small button-danger" type="button" data-user-delete="${user.id}"${user.id === currentUser.id ? " disabled" : ""}>${text.delete}</button>
+      </div>
+    </form>`;
+  }).join("");
+
+  view.innerHTML = `<p class="page-intro">${text.description}</p>
+    <section class="panel">
+      <div class="panel-heading"><div><h2>${text.createTitle}</h2></div></div>
+      <form class="user-fields user-create-form" id="user-create-form">
+        <label class="field"><span>${text.name}</span><input name="displayName" minlength="2" maxlength="120" required></label>
+        <label class="field"><span>${text.email}</span><input name="email" type="email" dir="ltr" maxlength="254" required></label>
+        <label class="field"><span>${text.password}</span><input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><small class="user-hint">${text.passwordHint}</small></label>
+        <label class="field"><span>${text.role}</span><select name="role"><option value="editor">${text.editor}</option><option value="admin">${text.admin}</option></select></label>
+        <div class="field field-full"><button class="button button-primary" type="submit">${text.create}</button></div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><div><h2>${text.title}</h2></div></div>
+      <div class="user-list">${userCards || `<p class="empty-state">${text.empty}</p>`}</div>
+    </section>`;
+}
+
+async function loadUsersPage() {
+  const text = USER_TEXT[activeLanguage === "en" ? "en" : "ar"];
+  view.innerHTML = `<p class="loading-state" role="status">${text.loading}</p>`;
+  const result = await apiRequest("../api/users");
+  renderUsersPage(result.users);
+}
+
+async function handleUserForm(form) {
+  const isCreate = form.id === "user-create-form";
+  const values = Object.fromEntries(new FormData(form).entries());
+  values.isActive = isCreate ? true : values.isActive === "true";
+  const userId = form.dataset.userId;
+  const url = isCreate ? "../api/users" : `../api/users/${encodeURIComponent(userId)}`;
+  const method = isCreate ? "POST" : "PUT";
+  const result = await apiRequest(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(values)
+  });
+  if (isCreate) form.reset();
+  if (!isCreate && result.user.id === currentUser.id && values.password) {
+    currentUser = null;
+    dashboardLayout.hidden = true;
+    loginScreen.hidden = false;
+    applyLoginLanguage(activeLanguage);
+    loginError.textContent = activeLanguage === "en"
+      ? "Password changed. Sign in again with your new password."
+      : "تم تغيير كلمة المرور. سجّل الدخول مجددًا باستخدام كلمة المرور الجديدة.";
+    loginError.hidden = false;
+    loginForm.querySelector("#login-email").focus();
+    return;
+  }
+  await loadUsersPage();
+  showToast(textFor(activeLanguage, isCreate ? "created" : "updated"));
+  if (result.user && result.user.id === currentUser.id) showDashboard(result.user);
+}
+
+async function deleteUser(userId) {
+  const text = USER_TEXT[activeLanguage === "en" ? "en" : "ar"];
+  if (!window.confirm(text.confirmDelete)) return;
+  await apiRequest(`../api/users/${encodeURIComponent(userId)}`, { method: "DELETE" });
+  await loadUsersPage();
+  showToast(text.deleted);
+}
+
 function renderPage() {
   if (!content) return;
   if (currentPage === "overview") renderOverview();
@@ -253,10 +661,15 @@ function renderPage() {
   else if (currentPage === "sections") renderSectionsPage();
   else if (currentPage === "appearance") renderAppearancePage();
   else if (currentPage === "settings") renderSettingsPage();
+  else if (currentPage === "users") loadUsersPage().catch((error) => {
+    view.innerHTML = `<div class="error-state">${escapeHtml(error.message)}</div>`;
+    showToast(error.message, true);
+  });
   else if (currentPage === "media") renderMediaPage().catch((error) => {
     view.innerHTML = `<div class="error-state">${escapeHtml(error.message)}</div>`;
     showToast(error.message, true);
   });
+  translateRenderedText(view);
 }
 
 function moveItem(items, index, offset) {
@@ -302,7 +715,7 @@ function handleAction(button) {
     currentPage = "hero";
   } else if (action === "slide-delete") {
     if (content.heroSlides.length <= 1) return showToast("يجب الإبقاء على شريحة واحدة على الأقل.", true);
-    if (!window.confirm("هل تريد حذف هذه الشريحة؟")) return;
+    if (!window.confirm(activeLanguage === "en" ? "Delete this slide?" : "هل تريد حذف هذه الشريحة؟")) return;
     content.heroSlides.splice(index, 1);
   } else if (action === "slide-up" || action === "slide-down") {
     moveItem(content.heroSlides, index, action === "slide-up" ? -1 : 1);
@@ -310,7 +723,7 @@ function handleAction(button) {
     const type = document.querySelector("#new-section-type").value;
     content.sections.push(blankSection(type));
   } else if (action === "section-delete") {
-    if (!window.confirm("هل تريد حذف هذا القسم من الصفحة الرئيسية؟")) return;
+    if (!window.confirm(activeLanguage === "en" ? "Delete this homepage section?" : "هل تريد حذف هذا القسم من الصفحة الرئيسية؟")) return;
     content.sections.splice(index, 1);
   } else if (action === "section-up" || action === "section-down") {
     moveItem(content.sections, index, action === "section-up" ? -1 : 1);
@@ -377,13 +790,11 @@ async function uploadMedia(event) {
       reader.addEventListener("error", () => reject(new Error("تعذرت قراءة الصورة من جهازك.")));
       reader.readAsDataURL(file);
     });
-    const response = await fetch("../api/media", {
+    const result = await apiRequest("../api/media", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type: file.type, data })
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "تعذر رفع الصورة.");
     await loadMedia();
     renderPage();
     showToast("تمت إضافة الصورة إلى مكتبة الوسائط.");
@@ -394,23 +805,23 @@ async function uploadMedia(event) {
 
 async function publishContent() {
   publishButton.disabled = true;
-  saveState.textContent = "جارٍ نشر التغييرات...";
+  saveState.textContent = activeLanguage === "en" ? "Publishing changes..." : "جارٍ نشر التغييرات...";
   const publishedSnapshot = JSON.stringify(siteContent);
   try {
-    const response = await fetch("../api/content", {
+    const result = await apiRequest("../api/content", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: publishedSnapshot
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "تعذر نشر المحتوى.");
     isDirty = JSON.stringify(siteContent) !== publishedSnapshot;
     if (!isDirty) localStorage.removeItem(PREVIEW_KEY);
     publishButton.disabled = !isDirty;
-    saveState.textContent = isDirty ? "نُشرت النسخة السابقة؛ توجد تعديلات جديدة" : "تم نشر التغييرات";
+    saveState.textContent = activeLanguage === "en"
+      ? (isDirty ? "Previous version published; newer edits remain." : "Changes published")
+      : (isDirty ? "نُشرت النسخة السابقة؛ توجد تعديلات جديدة" : "تم نشر التغييرات");
     showToast(result.message || "تم نشر التغييرات.");
   } catch (error) {
-    saveState.textContent = "تعذر النشر";
+    saveState.textContent = activeLanguage === "en" ? "Publishing failed" : "تعذر النشر";
     publishButton.disabled = false;
     showToast(error.message, true);
   }
@@ -437,13 +848,75 @@ async function initialize() {
       ? savedLanguage
       : "ar";
     setContentLanguage(availableLanguage);
-    saveState.textContent = "المحتوى متصل";
+    saveState.textContent = activeLanguage === "en" ? "Content connected" : "المحتوى متصل";
     publishButton.disabled = true;
     renderPage();
   } catch (error) {
-    saveState.textContent = "تعذر الاتصال";
-    view.innerHTML = `<div class="error-state">${escapeHtml(error.message)}<br><span>شغّل الخادم المحلي بالأمر: node dashboard/server.js</span></div>`;
+    saveState.textContent = activeLanguage === "en" ? "Connection failed" : "تعذر الاتصال";
+    view.innerHTML = `<div class="error-state">${escapeHtml(localizedError(error.message))}<br><span>${activeLanguage === "en" ? "Start the local server with: node dashboard/server.js" : "شغّل الخادم المحلي بالأمر: node dashboard/server.js"}</span></div>`;
     showToast(error.message, true);
+  }
+}
+
+async function submitLogin(event) {
+  event.preventDefault();
+  const submitButton = document.querySelector("#login-submit");
+  submitButton.disabled = true;
+  loginError.hidden = true;
+  const formData = new FormData(loginForm);
+  try {
+    const response = await fetch("../api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: formData.get("email"), password: formData.get("password") })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(localizedError(result.error || LOGIN_TEXT[activeLanguage].invalid));
+    loginForm.reset();
+    showDashboard(result.user);
+    await initialize();
+  } catch (error) {
+    loginError.textContent = error.name === "TypeError"
+      ? LOGIN_TEXT[activeLanguage].tryAgain
+      : (error.message || LOGIN_TEXT[activeLanguage].tryAgain);
+    loginError.hidden = false;
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+
+async function logout() {
+  if (isDirty && !window.confirm(activeLanguage === "en" ? "You have unpublished changes. Sign out anyway?" : "لديك تغييرات غير منشورة. هل تريد تسجيل الخروج؟")) return;
+  try {
+    await apiRequest("../api/auth/logout", { method: "POST" });
+    currentUser = null;
+    isDirty = false;
+    publishButton.disabled = true;
+    showLogin();
+  } catch (error) {
+    showToast(error.message, true);
+  }
+}
+
+async function bootstrap() {
+  const savedLanguage = localStorage.getItem("madar-tech-cms-language");
+  applyLoginLanguage(savedLanguage === "en" ? "en" : "ar");
+  try {
+    const response = await fetch("../api/auth/session", { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || LOGIN_TEXT[activeLanguage].tryAgain);
+    if (!result.authenticated) {
+      showLogin();
+      return;
+    }
+    showDashboard(result.user);
+    await initialize();
+  } catch (error) {
+    showLogin();
+    loginError.textContent = error.name === "TypeError"
+      ? LOGIN_TEXT[activeLanguage].tryAgain
+      : error.message;
+    loginError.hidden = false;
   }
 }
 
@@ -453,12 +926,29 @@ document.querySelector(".dashboard-nav").addEventListener("click", (event) => {
 });
 
 languageSelect.addEventListener("change", () => setContentLanguage(languageSelect.value));
+loginLanguage.addEventListener("change", () => {
+  activeLanguage = loginLanguage.value;
+  localStorage.setItem("madar-tech-cms-language", activeLanguage);
+  applyLoginLanguage(activeLanguage);
+});
+loginForm.addEventListener("submit", submitLogin);
+document.querySelector("#login-theme-toggle").addEventListener("click", toggleTheme);
+document.querySelector("#dashboard-theme-toggle").addEventListener("click", toggleTheme);
+document.querySelector("#logout-button").addEventListener("click", logout);
 view.addEventListener("input", handleInput);
 view.addEventListener("change", handleInput);
+view.addEventListener("submit", (event) => {
+  const form = event.target.closest(".user-create-form, .user-edit-form");
+  if (!form) return;
+  event.preventDefault();
+  handleUserForm(form).catch((error) => showToast(error.message, true));
+});
 view.addEventListener("click", (event) => {
   const actionButton = event.target.closest("[data-action]");
   const pageButton = event.target.closest("[data-go]");
-  if (actionButton) handleAction(actionButton);
+  const deleteButton = event.target.closest("[data-user-delete]");
+  if (deleteButton) deleteUser(deleteButton.dataset.userDelete).catch((error) => showToast(error.message, true));
+  else if (actionButton) handleAction(actionButton);
   else if (pageButton) setActivePage(pageButton.dataset.go);
 });
 
@@ -472,4 +962,4 @@ window.addEventListener("beforeunload", (event) => {
   }
 });
 
-initialize();
+bootstrap();
