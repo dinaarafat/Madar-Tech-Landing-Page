@@ -546,7 +546,7 @@ function renderSectionsPage() {
 }
 
 async function loadMedia() {
-  const result = await apiRequest("../api/media");
+  const result = await apiRequest("/api/media");
   mediaFiles = result.files;
 }
 
@@ -611,7 +611,7 @@ function renderUsersPage(users) {
 async function loadUsersPage() {
   const text = USER_TEXT[activeLanguage === "en" ? "en" : "ar"];
   view.innerHTML = `<p class="loading-state" role="status">${text.loading}</p>`;
-  const result = await apiRequest("../api/users");
+  const result = await apiRequest("/api/users");
   renderUsersPage(result.users);
 }
 
@@ -620,7 +620,7 @@ async function handleUserForm(form) {
   const values = Object.fromEntries(new FormData(form).entries());
   values.isActive = isCreate ? true : values.isActive === "true";
   const userId = form.dataset.userId;
-  const url = isCreate ? "../api/users" : `../api/users/${encodeURIComponent(userId)}`;
+  const url = isCreate ? "/api/users" : `/api/users/${encodeURIComponent(userId)}`;
   const method = isCreate ? "POST" : "PUT";
   const result = await apiRequest(url, {
     method,
@@ -648,7 +648,7 @@ async function handleUserForm(form) {
 async function deleteUser(userId) {
   const text = USER_TEXT[activeLanguage === "en" ? "en" : "ar"];
   if (!window.confirm(text.confirmDelete)) return;
-  await apiRequest(`../api/users/${encodeURIComponent(userId)}`, { method: "DELETE" });
+  await apiRequest(`/api/users/${encodeURIComponent(userId)}`, { method: "DELETE" });
   await loadUsersPage();
   showToast(text.deleted);
 }
@@ -790,7 +790,7 @@ async function uploadMedia(event) {
       reader.addEventListener("error", () => reject(new Error("تعذرت قراءة الصورة من جهازك.")));
       reader.readAsDataURL(file);
     });
-    const result = await apiRequest("../api/media", {
+    const result = await apiRequest("/api/media", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type: file.type, data })
@@ -808,7 +808,7 @@ async function publishContent() {
   saveState.textContent = activeLanguage === "en" ? "Publishing changes..." : "جارٍ نشر التغييرات...";
   const publishedSnapshot = JSON.stringify(siteContent);
   try {
-    const result = await apiRequest("../api/content", {
+    const result = await apiRequest("/api/content", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: publishedSnapshot
@@ -838,7 +838,7 @@ function previewContent() {
 
 async function initialize() {
   try {
-    const response = await fetch("../api/content", { cache: "no-store" });
+    const response = await fetch("/api/content", { cache: "no-store" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "تعذر تحميل محتوى الموقع.");
     siteContent = result;
@@ -865,7 +865,7 @@ async function submitLogin(event) {
   loginError.hidden = true;
   const formData = new FormData(loginForm);
   try {
-    const response = await fetch("../api/auth/login", {
+    const response = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: formData.get("email"), password: formData.get("password") })
@@ -888,7 +888,7 @@ async function submitLogin(event) {
 async function logout() {
   if (isDirty && !window.confirm(activeLanguage === "en" ? "You have unpublished changes. Sign out anyway?" : "لديك تغييرات غير منشورة. هل تريد تسجيل الخروج؟")) return;
   try {
-    await apiRequest("../api/auth/logout", { method: "POST" });
+    await apiRequest("/api/auth/logout", { method: "POST" });
     currentUser = null;
     isDirty = false;
     publishButton.disabled = true;
@@ -902,7 +902,7 @@ async function bootstrap() {
   const savedLanguage = localStorage.getItem("madar-tech-cms-language");
   applyLoginLanguage(savedLanguage === "en" ? "en" : "ar");
   try {
-    const response = await fetch("../api/auth/session", { cache: "no-store" });
+    const response = await fetch("/api/auth/session", { cache: "no-store" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || LOGIN_TEXT[activeLanguage].tryAgain);
     if (!result.authenticated) {

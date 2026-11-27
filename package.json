@@ -1,0 +1,14 @@
+{
+  "name": "madar-tech",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "migrate": "node server/db/migrate.js",
+    "start": "node server/index.js",
+    "test:login": "node tests/login.test.js",
+    "test:content": "node tests/content-update.test.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.14.4"
+  }
+}
