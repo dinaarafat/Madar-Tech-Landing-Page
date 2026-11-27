@@ -2150,6 +2150,10 @@ background: linear-gradient(145deg, #03213D, #123B63, #285B85);
 }
 
 /* Heading */
+html[lang="ar"] .Contact .contact-heading {
+  direction: rtl;
+  text-align: right;
+}
 
 .Contact .contact-heading h2 {
   color: var(--Light-blue);
